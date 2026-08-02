@@ -1,117 +1,71 @@
 # Web Terminal
 
-A Next.js-based web application that provides terminal access to the host machine through a web browser. This project combines a React frontend with xterm.js for terminal emulation and a WebSocket server using node-pty for pseudo-terminal functionality.
+Access your host machine's terminal through a browser. Next.js frontend with xterm.js, WebSocket server with node-pty.
 
-## ⚠️ Security Warning
-
-**This application provides full terminal access to your host system. Use with extreme caution and only in trusted environments.**
+> **⚠️ This provides full terminal access to your host system. Use only in trusted environments.**
 
 ## Features
 
-- 🖥️ Full terminal emulation in the browser using xterm.js
-- 🔒 Basic authentication system
-- 🌐 WebSocket-based real-time communication
-- 🎨 Modern, responsive UI with Tailwind CSS
-- 🛡️ Basic security measures including:
-  - Connection limits
-  - Rate limiting
-  - Input sanitization
-  - Session timeouts
-  - Origin verification
+- **Terminal emulation** — full xterm.js in the browser
+- **WebSocket transport** — real-time bidirectional communication
+- **Authentication** — password-based session control
+- **Security layers** — connection limits, rate limiting, input sanitization, session timeouts, origin verification
+- **Responsive UI** — Tailwind CSS, modern design
 
-## Prerequisites
+## Quick Start
 
-- Node.js (v18 or higher)
-- npm or yarn
-- Unix-like operating system (macOS, Linux) or Windows with PowerShell
-
-## Installation
-
-1. Clone the repository:
 ```bash
-git clone <repository-url>
+git clone https://github.com/owenisas/web-terminal.git
 cd web-terminal
-```
-
-2. Install dependencies:
-```bash
 npm install
-```
 
-## Running the Application
-
-### Development Mode
-
-To run both the Next.js frontend and WebSocket server simultaneously:
-
-```bash
+# Start both servers (Next.js + WebSocket)
 npm run dev:full
 ```
 
-This will start:
-- Next.js development server on `http://localhost:3000`
-- WebSocket server on `ws://localhost:3001`
+Open `http://localhost:3000`, enter the password (default: `terminal123`), and you have a terminal.
 
-### Manual Start
+## Architecture
 
-You can also start the servers separately:
-
-1. Start the WebSocket server:
-```bash
-npm run ws-server
+```
+┌─────────────┐     WebSocket (ws://localhost:3001)     ┌──────────────┐
+│  Browser     │◀───────────────────────────────────────▶│  Node.js     │
+│  xterm.js    │                                          │  ws + node-pty│
+│  Next.js     │                                          │  (shell)     │
+└─────────────┘                                          └──────────────┘
 ```
 
-2. In another terminal, start the Next.js app:
-```bash
-npm run dev
-```
+| Component | Tech |
+|-----------|------|
+| Frontend | Next.js, React, TypeScript, Tailwind CSS |
+| Terminal | xterm.js, @xterm/addon-fit |
+| Backend | Node.js, WebSocket (ws), node-pty |
 
-## Usage
+## Security
 
-1. Open your browser and navigate to `http://localhost:3000`
-2. Enter the password when prompted (default: `terminal123`)
-3. Once authenticated, you'll have access to the web terminal
-4. Use the terminal just like any regular terminal interface
-
-## Default Credentials
-
-- **Password**: `terminal123`
-
-**Important**: Change the default password in production by modifying the `DEFAULT_PASSWORD` constant in `src/components/AuthGuard.tsx`.
-
-## Security Features
-
-### Authentication
-- Simple password-based authentication
-- Session-based access control
-- Logout functionality
-
-### WebSocket Security
-- Connection limit (max 5 concurrent connections)
-- Rate limiting (100 messages per minute)
-- Origin verification
-- Connection timeouts (30 minutes)
-- Input sanitization for dangerous commands
-
-### Environment Protection
-- Sensitive environment variables are filtered out
-- Basic command blocking for destructive operations
+| Layer | Default |
+|-------|---------|
+| Max connections | 5 concurrent |
+| Rate limit | 100 messages/min |
+| Session timeout | 30 minutes |
+| Origin verification | Enabled |
+| Dangerous commands | Sanitized/blocked |
+| Env variables | Filtered out |
 
 ## Configuration
 
-### Security Settings
+**WebSocket server** (`server/websocket-server.js`):
+- `MAX_CONNECTIONS`, `CONNECTION_TIMEOUT`, `RATE_LIMIT`, `allowedOrigins`
 
-Edit `server/websocket-server.js` to modify:
-- `MAX_CONNECTIONS`: Maximum concurrent connections
-- `CONNECTION_TIMEOUT`: Session timeout duration
-- `RATE_LIMIT`: Messages per minute limit
-- `allowedOrigins`: Allowed origins for connections
+**Auth** (`src/components/AuthGuard.tsx`):
+- `DEFAULT_PASSWORD` — change this in production
 
-### Authentication
+## Running Separately
 
-Edit `src/components/AuthGuard.tsx` to change:
-- `DEFAULT_PASSWORD`: Default login password
-- Authentication logic
+```bash
+npm run ws-server   # WebSocket on :3001
+npm run dev         # Next.js on :3000
+```
 
 ## Project Structure
 
@@ -123,36 +77,19 @@ web-terminal/
 │   │   ├── layout.tsx               # App layout
 │   │   └── page.tsx                 # Main page
 │   └── components/
-│       ├── AuthGuard.tsx            # Authentication component
+│       ├── AuthGuard.tsx            # Authentication
 │       └── Terminal.tsx             # Terminal component
 ├── server/
-│   └── websocket-server.js          # WebSocket server
+│   └── websocket-server.js          # WebSocket + node-pty
 └── package.json
 ```
 
-## Technologies Used
+## Production
 
-- **Frontend**: Next.js, React, TypeScript, Tailwind CSS
-- **Terminal**: xterm.js, @xterm/addon-fit
-- **Backend**: Node.js, WebSocket (ws), node-pty
-- **Build Tools**: Turbopack, ESLint
-
-## Production Deployment
-
-### Security Considerations for Production
-
-1. **Change default password** and implement proper authentication
-2. **Use HTTPS/WSS** for encrypted connections
-3. **Implement proper origin verification**
-4. **Set up firewall rules** to restrict access
-5. **Use environment variables** for configuration
-6. **Implement logging and monitoring**
-7. **Consider using a reverse proxy** (nginx, Apache)
-8. **Regularly update dependencies**
-
-### Environment Variables
-
-Create a `.env.local` file for production settings:
+1. Change the default password
+2. Use HTTPS/WSS
+3. Set up firewall rules
+4. Use environment variables for secrets
 
 ```env
 NODE_ENV=production
@@ -160,42 +97,6 @@ WEBSOCKET_PORT=3001
 NEXT_PUBLIC_WS_URL=wss://yourdomain.com/ws
 ```
 
-## Troubleshooting
-
-### Common Issues
-
-1. **WebSocket connection failed**
-   - Ensure the WebSocket server is running on port 3001
-   - Check firewall settings
-   - Verify origin configuration
-
-2. **Terminal not loading**
-   - Check browser console for errors
-   - Ensure all dependencies are installed
-   - Try refreshing the page
-
-3. **Permission denied errors**
-   - Check if node-pty has proper permissions
-   - On some systems, you may need to run with elevated privileges
-
-### Logs
-
-- WebSocket server logs are displayed in the terminal running `npm run ws-server`
-- Next.js logs are displayed in the terminal running `npm run dev`
-- Browser console contains frontend logs
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Test thoroughly
-5. Submit a pull request
-
 ## License
 
-This project is for educational and development purposes. Use at your own risk.
-
-## Disclaimer
-
-This tool provides direct access to your system's terminal. The authors are not responsible for any damage or security breaches that may occur from using this software. Always implement proper security measures and use in controlled environments only.
+MIT
